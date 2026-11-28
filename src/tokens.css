@@ -1,0 +1,105 @@
+/* Design tokens. Every color the map and chrome use is declared here, so a
+   direction is swapped by changing this file and nothing else. Ryan's faces
+   drop into --wif-font-* when they settle. */
+
+:root {
+  --wif-font-display: "Tiempos Text", Newsreader, Georgia, serif;
+  --wif-font-ui: "GT Walsheim", Helvetica, Arial, sans-serif;
+
+  /* A dark map you can actually read, with amber for the pitches. The ASCII
+     lens samples this same canvas, so legibility here is legibility there. */
+  --wif-water: #070a0e;
+  --wif-land: #171a1f;
+  --wif-land-edge: #333a45;
+  --wif-urban: #1f242c;
+  --wif-grid: #2a313b;
+  --wif-road: #5d6a7c;
+  --wif-pitch: #ffb000;
+  /* WIF's own marks — story pins, endorsements, the card's accents. Never
+     amber: amber means a pitch, and the lens finds pitches by it. */
+  --wif-story: #f4efe3;
+  --wif-ascii-ink: #b4c0c6;
+  --wif-ascii-accent: #ffc233;
+  /* Channels, not a color: the lens mixes its own alpha into these. */
+  --wif-ascii-veil: 7 10 14;
+  --wif-label: #9ba5b2;
+  --wif-label-halo: #070a0e;
+  --wif-ink: #f4f2ee;
+  --wif-ink-dim: #9aa2ad;
+  --wif-surface: #101317;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--wif-water);
+  color: var(--wif-ink);
+  font-family: var(--wif-font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+#ascii {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* The lens sits over the map, which stays visible and legible underneath. */
+.is-ascii #ascii {
+  display: block;
+}
+
+.wif-credit {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  font-family: var(--wif-font-display);
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  color: var(--wif-ink);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 70%);
+  pointer-events: none;
+}
+
+.wif-credit b {
+  font-weight: 400;
+  display: block;
+  font-size: 11px;
+  font-style: normal;
+  font-family: var(--wif-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wif-ink-dim);
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: var(--wif-font-ui);
+  font-size: 10px;
+}
+
+/* The OpenStreetMap credit stays visible at all times (ODbL), so it sits above
+   the story card and the lens. */
+.maplibregl-ctrl-bottom-right {
+  z-index: 5;
+}
+
+@media (max-width: 560px) {
+  /* Clear of the full-width credit strip along the bottom. */
+  .wif-credit {
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  }
+}

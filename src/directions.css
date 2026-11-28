@@ -1,0 +1,81 @@
+/* The three style directions. Each answers one question: what holds the dots
+   once you are past the zoom where a coastline tells you where you are.
+   Direction 1 is declared in tokens.css; 2 and 3 override it. */
+
+/* 2 — Paper Atlas. Drawn reference holds them: graticule, coast, set names.
+   A plate from a survey of the world's football, printed on warm stock. */
+:root[data-direction='2'] {
+  --wif-water: #e9e2d2;
+  --wif-land: #f6f1e4;
+  --wif-land-edge: #2c2a24;
+  --wif-urban: #e2d9c4;
+  --wif-grid: #c2b79c;
+  --wif-pitch: #b4381f;
+  --wif-label: #3a362c;
+  --wif-label-halo: #f6f1e4;
+  --wif-ink: #23211c;
+  --wif-ink-dim: #6c6555;
+  --wif-surface: #f6f1e4;
+}
+
+/* 3 — Pitch. The ground holds them: the land is the playing surface, the sea
+   is chalk, and the graticule is drawn at the weight of pitch markings. */
+:root[data-direction='3'] {
+  --wif-water: #eceae2;
+  --wif-land: #2d7a4d;
+  --wif-land-edge: #f4f2ea;
+  --wif-urban: #266942;
+  --wif-grid: #e8f2ea;
+  --wif-pitch: #f2ff5c;
+  --wif-label: #f4f8f4;
+  --wif-label-halo: #1b5234;
+  --wif-ink: #0f2418;
+  --wif-ink-dim: #3f6b52;
+  --wif-surface: #2d7a4d;
+}
+
+/* 4 — Terminal. The map as a character grid. These map colors are sampled for
+   luminance and never seen; the ASCII ink and accent below are what shows. */
+:root[data-direction='4'],
+:root[data-direction='5'],
+:root[data-direction='6'] {
+  --wif-water: #000000;
+  --wif-land: #141414;
+  --wif-land-edge: #3c3c3c;
+  --wif-urban: #2a2a2a;
+  --wif-grid: #2a2a2a;
+  --wif-road: #8c8c8c;
+  --wif-pitch: #ff00ff;
+  --wif-label: #000000;
+  --wif-label-halo: #000000;
+
+  --wif-ascii-bg: #0a0a0b;
+  --wif-ascii-ink: #8f9a8c;
+  --wif-ascii-accent: #ffb000;
+  --wif-ink: #e8e4da;
+  --wif-ink-dim: #7e8a7c;
+  --wif-surface: #0a0a0b;
+}
+
+/* Amber phosphor is direction 4's default; 5 and 6 keep the grid and change
+   only what the characters are made of. */
+:root[data-direction='5'] {
+  --wif-ascii-ink: #6f7a86;
+  --wif-ascii-accent: #e8ecef;
+  --wif-ink: #e8ecef;
+  --wif-ink-dim: #78828d;
+}
+
+:root[data-direction='6'] {
+  --wif-ascii-bg: #0d0b08;
+  --wif-ascii-ink: #6d6350;
+  --wif-ascii-accent: #e4572e;
+  --wif-ink: #efe7d8;
+  --wif-ink-dim: #8a7f6a;
+}
+
+/* The corner credit sits on each direction's own ground. */
+:root[data-direction='2'] .wif-credit,
+:root[data-direction='3'] .wif-credit {
+  text-shadow: none;
+}
