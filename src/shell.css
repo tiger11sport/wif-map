@@ -1,0 +1,737 @@
+/* The page around the map: the panel, the brand, the controls, the readout.
+   One layout from a phone to a desktop, breaking at 900px.
+
+   Desktop: the panel is a fixed 340px column down the left, and the map's own
+   center is the middle of what is left (main.js pads the map by the panel's
+   width). Phone: the panel is a drawer, an 84px peek showing the search box,
+   pulled up to 72% of the screen. Every feature fills one of these regions and
+   adds no new ones. */
+
+:root {
+  --wif-panel-w: 340px;
+  /* The drawer's peek: the handle, the search box and some air under it. */
+  --wif-peek: 84px;
+  --wif-edge: max(16px, env(safe-area-inset-left, 0px));
+  /* The room the map controls need at the top of a phone: nothing else may
+     reach up into it. The drawer and the card sheet stop at its bottom edge. */
+  --wif-top-clear: calc(max(16px, env(safe-area-inset-top, 0px)) + 112px);
+  /* Phones report vh against the whole screen, browser bars and all, so a
+     drawer sized in vh runs up behind the controls. dvh is the visible page. */
+  --wif-drawer-h: min(72vh, calc(100vh - var(--wif-top-clear)));
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --wif-drawer-h: min(72dvh, calc(100dvh - var(--wif-top-clear)));
+  }
+}
+
+.wif-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Panel ------------------------------------------------------------------ */
+
+#panel {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--wif-surface);
+  color: var(--wif-ink);
+  border: 0 solid var(--wif-land-edge);
+}
+
+#panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The story list takes whatever height the search and filters leave. */
+#stories {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Brand ------------------------------------------------------------------ */
+
+.wif-brand {
+  padding: 22px 20px 14px;
+  color: var(--wif-ink);
+}
+
+.wif-brand__mark {
+  width: 148px;
+}
+
+.wif-brand__mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wif-brand__line {
+  margin: 10px 0 0;
+  font-family: var(--wif-font-display);
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  color: var(--wif-ink-dim);
+}
+
+/* Nav -------------------------------------------------------------------- */
+
+/* Plain text over the map. On a phone it is one row under the brand with a
+   hairline beneath it, the view pair at one end and the actions after it; on a
+   desktop it is the same text, right-aligned at the top. A scrim behind it keeps
+   it legible whatever the map is doing. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto 0;
+  height: calc(var(--wif-top-clear) + 24px);
+  background: linear-gradient(to bottom, var(--wif-scrim), transparent);
+  pointer-events: none;
+}
+
+.wif-controls {
+  position: absolute;
+  z-index: 4;
+  top: calc(max(16px, env(safe-area-inset-top, 0px)) + 62px);
+  left: var(--wif-edge);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid color-mix(in srgb, var(--wif-chrome-ink) 18%, transparent);
+  transition: right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wif-views,
+.wif-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.wif-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: var(--wif-chrome-dim);
+  font: 500 13px/1 var(--wif-font-ui);
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 10px var(--wif-scrim);
+  cursor: pointer;
+}
+
+.wif-controls button[aria-pressed='true'] {
+  color: var(--wif-chrome-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+@media (hover: hover) {
+  .wif-controls button:hover {
+    color: var(--wif-chrome-ink);
+  }
+}
+
+.wif-controls button:focus-visible {
+  outline: 2px solid var(--wif-chrome-ink);
+  outline-offset: 2px;
+}
+
+/* The theme switch: the moon in dark mode, the sun in light. */
+.wif-theme {
+  min-width: 32px;
+}
+
+.wif-theme svg {
+  display: block;
+}
+
+:root[data-theme='light'] .wif-theme__moon,
+:root:not([data-theme='light']) .wif-theme__sun {
+  display: none;
+}
+
+/* Search ------------------------------------------------------------------ */
+
+.wif-search__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--wif-land);
+  border: 1px solid var(--wif-land-edge);
+  border-radius: 10px;
+  color: var(--wif-ink);
+  font: 400 14px/1 var(--wif-font-ui);
+}
+
+.wif-search__input::placeholder {
+  color: var(--wif-ink-dim);
+}
+
+.wif-search__input:focus-visible {
+  outline: 2px solid var(--wif-story);
+  outline-offset: 1px;
+}
+
+.wif-search__list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  max-height: 50vh;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wif-land);
+  border: 1px solid var(--wif-land-edge);
+  border-radius: 10px;
+}
+
+.wif-search__option {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.wif-search__option[aria-selected='true'] {
+  background: var(--wif-land-edge);
+}
+
+@media (hover: hover) {
+  .wif-search__option:hover {
+    background: var(--wif-land-edge);
+  }
+}
+
+.wif-search__label {
+  font-size: 14px;
+  color: var(--wif-ink);
+}
+
+/* A story reads in the serif, as it does everywhere else on the page. */
+.wif-search__option[data-kind='story'] .wif-search__label {
+  font-family: var(--wif-font-display);
+  font-size: 15.5px;
+}
+
+.wif-search__detail {
+  font-size: 12px;
+  color: var(--wif-ink-dim);
+}
+
+.wif-search__note {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: var(--wif-ink-dim);
+}
+
+.wif-search__note:empty {
+  display: none;
+}
+
+/* "You are here": a bone dot with a soft ring. Never amber. */
+.wif-you {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--wif-story);
+  border: 3px solid var(--wif-water);
+  box-shadow: 0 0 0 2px var(--wif-story), 0 0 0 11px rgb(244 239 227 / 18%);
+}
+
+/* The story list ---------------------------------------------------------- */
+
+/* The stories are a contact sheet: square photographs in three columns, every
+   tile the same height so the rows line up, the country by which they are
+   sorted shown under each title rather than as a heading. The endorsed pitches,
+   when there are any, are a group of their own above it. */
+.wif-stories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 10px;
+  align-items: start;
+}
+
+.wif-stories__group {
+  display: contents;
+}
+
+.wif-stories__group--lead {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.wif-stories__group--lead .wif-stories__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 10px;
+}
+
+/* The headings stay for a screen reader and for the order; the tiles carry the place. */
+.wif-stories__group:not(.wif-stories__group--lead) .wif-stories__country {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wif-stories__country {
+  margin: 0 0 8px;
+  font: 500 13px/1.3 var(--wif-font-ui);
+  letter-spacing: 0.01em;
+  color: var(--wif-ink-dim);
+}
+
+.wif-stories__list {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wif-stories__list > li {
+  min-width: 0;
+}
+
+.wif-stories__item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wif-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wif-stories__thumb {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--wif-land);
+  border-radius: 2px;
+}
+
+.wif-stories__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Two lines for a title, always, so a row's places line up under it. */
+.wif-stories__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
+  font-family: var(--wif-font-display);
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.wif-stories__place {
+  height: 1.2em;
+  line-height: 1.2;
+  margin-top: -3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--wif-ink-dim);
+}
+
+.wif-stories__credit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (hover: hover) {
+  .wif-stories__item:hover .wif-stories__title {
+    text-decoration: underline;
+    text-decoration-color: var(--wif-story);
+    text-underline-offset: 3px;
+  }
+}
+
+.wif-stories__item:focus-visible {
+  outline: 2px solid var(--wif-story);
+  outline-offset: 2px;
+}
+
+/* Filters: text in the panel, underlined when chosen. */
+.wif-filters {
+  display: grid;
+  gap: 8px;
+}
+
+.wif-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+/* Text, like the nav: dim until chosen, then ink with a hairline under it. */
+.wif-chip {
+  min-height: 36px;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: var(--wif-ink-dim);
+  font: 500 13px/1 var(--wif-font-ui);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .wif-chip:hover {
+    color: var(--wif-ink);
+  }
+}
+
+.wif-chip[aria-pressed='true'] {
+  color: var(--wif-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+.wif-chip:focus-visible {
+  outline: 2px solid var(--wif-story);
+  outline-offset: 2px;
+}
+
+/* A short message above the credit. */
+.wif-toast {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: 48px;
+  translate: -50% 0;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  background: var(--wif-surface);
+  border: 1px solid var(--wif-land-edge);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+  color: var(--wif-ink);
+  font: 500 13px/1.3 var(--wif-font-ui);
+}
+
+.wif-toast input {
+  width: min(320px, 60vw);
+  margin-left: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--wif-land-edge);
+  border-radius: 4px;
+  background: var(--wif-land);
+  color: var(--wif-ink);
+  font: inherit;
+}
+
+/* Readout ---------------------------------------------------------------- */
+
+#readout {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* The region at the middle of the map and its pitches: a serif name that
+   crossfades between two stacked lines, and a count under it. */
+.wif-readout {
+  text-shadow: 0 0 14px var(--wif-scrim);
+}
+
+.wif-readout__name {
+  display: grid;
+  font-family: var(--wif-font-display);
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--wif-chrome-ink);
+}
+
+.wif-readout__name span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.wif-readout__name span.is-shown {
+  opacity: 1;
+}
+
+.wif-readout__count {
+  margin-top: 4px;
+  font: 500 12px/1 var(--wif-font-ui);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wif-chrome-dim);
+}
+
+.is-satellite .wif-readout {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 90%), 0 0 16px rgb(0 0 0 / 80%);
+}
+
+/* Attribution ------------------------------------------------------------ */
+
+.maplibregl-ctrl-attrib {
+  font-family: var(--wif-font-ui);
+  font-size: 10px;
+}
+
+/* MapLibre's credit is white by default; here it is one more dark surface, and
+   the (i) that folds it away on a phone is drawn in the ink color. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--wif-surface) 90%, transparent);
+  color: var(--wif-ink-dim);
+  border: 1px solid var(--wif-land-edge);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--wif-ink);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--wif-story);
+  outline-offset: 2px;
+}
+
+/* The OpenStreetMap credit stays visible at all times (ODbL), so it sits above
+   the story card and the lens. */
+.maplibregl-ctrl-bottom-right {
+  z-index: 5;
+}
+
+/* Desktop ---------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  /* The nav is the same text, right-aligned at the top, with no rule under it. */
+  .wif-controls {
+    top: max(16px, env(safe-area-inset-top, 0px));
+    left: auto;
+    justify-content: flex-end;
+    gap: 26px;
+    min-height: 36px;
+    border-bottom: 0;
+  }
+
+  .wif-controls button {
+    min-height: 36px;
+  }
+
+  #coords {
+    left: calc(var(--wif-panel-w) + 16px);
+    bottom: 14px;
+  }
+
+  #panel {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--wif-panel-w);
+    border-right-width: 1px;
+  }
+
+  #panel-handle {
+    display: none;
+  }
+
+  #readout {
+    left: calc(var(--wif-panel-w) + 16px);
+    bottom: 40px;
+  }
+
+  #card {
+    left: calc(var(--wif-panel-w) + 16px);
+  }
+}
+
+/* Phone ------------------------------------------------------------------ */
+
+@media (max-width: 899px) {
+  #panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Clear of the home indicator: the inset is room under the search box. */
+    height: calc(var(--wif-peek) + env(safe-area-inset-bottom, 0px));
+    border-top-width: 1px;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 40%);
+    overflow: hidden;
+    transition: height 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  #panel[data-open='true'] {
+    height: var(--wif-drawer-h);
+  }
+
+  /* The peek shows the handle and the search box; the rest waits in the drawer. */
+  #panel:not([data-open='true']) :is(#filters, #stories) {
+    display: none;
+  }
+
+  #panel-handle {
+    flex: none;
+    display: block;
+    width: 100%;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  #panel-handle::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 2px;
+    background: var(--wif-land-edge);
+  }
+
+  #panel-handle:focus-visible {
+    outline: 2px solid var(--wif-story);
+    outline-offset: -2px;
+  }
+
+  /* The brand floats over the map, top left; the drawer carries only the search. */
+  .wif-brand {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top, 0px));
+    left: var(--wif-edge);
+    padding: 0;
+    z-index: 2;
+    pointer-events: none;
+    color: var(--wif-chrome-ink);
+    text-shadow: 0 0 12px var(--wif-scrim);
+  }
+
+  .wif-brand__mark {
+    width: 112px;
+  }
+
+  .wif-brand__line {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--wif-chrome-ink);
+  }
+
+  /* The readout sits under the nav, and stops short of the edge. It steps
+     aside while a drawer or a card is over that part of the screen. */
+  #readout {
+    top: calc(max(16px, env(safe-area-inset-top, 0px)) + 62px + 44px + 14px);
+    left: var(--wif-edge);
+    right: var(--wif-edge);
+    transition: opacity 200ms ease;
+  }
+
+  .wif-readout__name {
+    font-size: clamp(18px, 5.6vw, 26px);
+  }
+
+  body:has(#panel[data-open='true']) #readout,
+  body:has(#card:not([hidden])) #readout {
+    opacity: 0;
+  }
+
+  /* The credit stays above the drawer: its peek, or its full height when open. */
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--wif-peek) + env(safe-area-inset-bottom, 0px));
+    transition: bottom 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body:has(#panel[data-open='true']) .maplibregl-ctrl-bottom-right {
+    bottom: var(--wif-drawer-h);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #panel,
+  .wif-controls,
+  .maplibregl-ctrl-bottom-right,
+  .wif-readout__name span {
+    transition: none;
+  }
+}
+
+/* Custom pressed states draw their own feedback; the browser's gray flash would double it. */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Coordinates ------------------------------------------------------------- */
+
+/* Where the middle of the map is, and what time it is there: the clock follows
+   the time zone under the map's center (see coords.js). */
+#coords {
+  position: fixed;
+  z-index: 2;
+  left: var(--wif-edge);
+  bottom: calc(var(--wif-peek) + env(safe-area-inset-bottom, 0px) + 12px);
+  font: 500 11px/1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--wif-chrome-dim);
+  /* A tight halo and a wide one, so it reads over street names and pins. */
+  text-shadow: 0 0 3px var(--wif-halo), 0 0 9px var(--wif-halo);
+  pointer-events: none;
+}
+
+#coords span + span::before {
+  content: '·';
+  margin: 0 0.9em;
+}

@@ -1,0 +1,27 @@
+# Netlify reads this from the deployed folder. The CLI deploys a prebuilt dist/ from
+# the repo root, where it would never find a netlify.toml, so the headers live here.
+
+# The one small file that names the current data version: check it often.
+/data/manifest.json
+  Cache-Control: public, max-age=300
+
+# Each month's data is a new folder, so a file under a version never changes.
+# That holds only while a version ships once: a month rebuilt and deployed again
+# under the same name would sit behind cached copies of the old bytes for a year.
+# The pitch tiles are read in small byte ranges.
+/data/20*
+  Cache-Control: public, max-age=31536000, immutable
+
+/data/*
+  Access-Control-Allow-Origin: *
+
+# Built assets carry a content hash in their names.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Font and glyph files keep their names when rebuilt, so a week, not forever.
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+/img/*
+  Cache-Control: public, max-age=604800

@@ -8,21 +8,79 @@
       name="description"
       content="Every football pitch on earth, and the places Where Is Football has been."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
-    />
+    <!-- The theme is set before the first paint: a saved choice, else the system's. -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        try {
+          var asked = new URLSearchParams(location.search).get('theme');
+          var saved = localStorage.getItem('wif-theme');
+          theme = asked === 'light' || asked === 'dark' ? asked : saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="map"></div>
     <canvas id="ascii" aria-hidden="true"></canvas>
+
+    <!-- The panel: on a desktop a column down the left, on a phone a drawer up
+         from the bottom. Search, the filters and the story list fill it. -->
+    <aside id="panel" aria-label="Search and stories">
+      <button id="panel-handle" type="button" aria-expanded="false" aria-controls="panel-body">
+        <span class="wif-sr">Search and stories</span>
+      </button>
+      <header class="wif-brand">
+        <div class="wif-brand__mark" role="img" aria-label="Where Is Football"></div>
+        <p class="wif-brand__line">Every pitch on earth</p>
+      </header>
+      <div id="panel-body">
+        <div id="search"></div>
+        <div id="filters"></div>
+        <div id="stories"></div>
+      </div>
+    </aside>
+
     <div id="card" hidden></div>
-    <div class="wif-credit">
-      <b>Where Is Football</b>
-      Every pitch on earth
-    </div>
+
+    <!-- The nav: plain text over the map, on a scrim that keeps it legible. -->
+    <nav class="wif-controls" aria-label="Map">
+      <div class="wif-views" role="group" aria-label="Map view">
+        <button type="button" data-view="map" aria-pressed="true">Map</button>
+        <button type="button" data-view="satellite" aria-pressed="false">Satellite</button>
+      </div>
+      <div class="wif-actions">
+        <button type="button" id="nearme" class="wif-pill">Near me</button>
+        <button type="button" id="add" class="wif-pill">Add</button>
+        <button type="button" id="share" class="wif-pill">Share</button>
+      </div>
+      <button type="button" id="theme" class="wif-theme" role="switch" aria-checked="false" aria-label="Light mode">
+        <svg class="wif-theme__moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg class="wif-theme__sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </nav>
+
+    <div id="readout"></div>
+    <div id="coords" aria-hidden="true"></div>
+
+    <!-- The submission form (src/submit.js fills it). -->
+    <div id="submit" role="dialog" aria-label="Add to the map" hidden></div>
+
+    <!-- The same form, written out, so Netlify sees every field when it deploys.
+         Nothing here is shown or sent: submit.js posts to the same name. -->
+    <form name="submission" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="submission" />
+      <input name="kind" />
+      <input name="lon" />
+      <input name="lat" />
+      <input name="pitch" />
+      <textarea name="note"></textarea>
+      <input type="file" name="photo" accept="image/*" />
+      <input name="credit" />
+      <input name="consent" />
+      <input name="bot-field" />
+    </form>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

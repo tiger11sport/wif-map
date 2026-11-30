@@ -24,12 +24,17 @@ async function clickPin(page, story, zoom = 12) {
   // pin ever appears there, the story is unreachable and the test says so.
   const drawn = await page
     .waitForFunction(
-      ([lon, lat]) => {
+      // A symbol layer is queried against the last frame's placement, which after a
+      // jump is still the old view: ask for this story's own pin, not any pin.
+      ([lon, lat, slug]) => {
         const m = window.__map;
         const p = m.project([lon, lat]);
-        return !m.isMoving() && m.queryRenderedFeatures([p.x, p.y], { layers: ['stories'] }).length > 0;
+        return (
+          !m.isMoving() &&
+          m.queryRenderedFeatures([p.x, p.y], { layers: ['stories-photo'] }).some((f) => f.properties.slug === slug)
+        );
       },
-      [story.lon, story.lat],
+      [story.lon, story.lat, story.slug],
       { timeout: 8000 }
     )
     .then(() => true)
@@ -45,7 +50,7 @@ test('every story pin opens its own story when clicked', async ({ page }) => {
   // only ever opened the top one, and 6 of 36 could never be reached.
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.goto('/');
+  await page.goto('/#3/34.05/-118.24');
   await ready(page);
 
   const unreachable = [];
@@ -66,7 +71,7 @@ test('every story pin opens its own story when clicked', async ({ page }) => {
 test('stacked stories open a chooser listing each one once', async ({ page }) => {
   const la = STORIES.filter((s) => s.location === 'Los Angeles, CA, USA' || s.location === 'Los Angeles, Los Angeles, CA, USA');
   expect(la.length).toBeGreaterThan(1);
-  await page.goto('/');
+  await page.goto('/#3/34.05/-118.24');
   await ready(page);
   await clickPin(page, la[0], 15);
   const items = page.locator('[data-testid="chooser-item"]');
@@ -86,7 +91,7 @@ test('card still opens with text when its image 404s', async ({ page }) => {
 
 test('a story with no image at all still opens a complete card', async ({ page }) => {
   // Cartagena's cover is a dead link on Exposure, so it ships with image: null.
-  await page.goto('/');
+  await page.goto('/#3/34.05/-118.24');
   await ready(page);
   await page.evaluate(() => window.__openStory('cartagena'));
   await expect(page.locator('[data-testid="card-title"]')).toHaveText(/Cartagena/i);

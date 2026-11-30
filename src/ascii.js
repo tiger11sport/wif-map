@@ -10,6 +10,12 @@
 // Pitches are found by color: they are the only amber thing on the map, so a
 // cell with any amber pixel in it gets the pitch glyph. That costs the same
 // whether there are three thousand pitches on screen or three million.
+//
+// The lens never asks the map to draw for it. The map's drawing buffer is only
+// readable during the render that filled it, so the lens listens to the map's
+// renders (onRender) and keeps a copy of each one at CSS resolution while it is
+// in use. Drawing samples that copy. If there is no usable copy, it asks for
+// one repaint and draws when it arrives.
 
 import { readCell } from './cell.js';
 
@@ -19,9 +25,20 @@ const RAMP = '.:-=+*#@';
 // put a character in almost every cell and the lens reads as noise.
 const FLOOR = 0.12;
 
+// On a light map a character's weight is how much darker than paper the cell is,
+// scaled up: a hairline road averages out close to white over a whole cell.
+const PAPER = 0.93;
+const PAPER_GAIN = 2.4;
+
 const FADE_IN = 90; // ms to reach full strength while moving
 const HOLD = 420; // ms at full strength after the cursor stops
 const FADE_OUT = 620;
+
+// How long after the cursor last moved the lens keeps copying map frames, on
+// top of however long it is still fading out (strength above zero).
+const COPY_WINDOW = 1000;
+// If a requested repaint has not produced a frame by now, ask again.
+const REPAINT_RETRY = 250;
 
 export class AsciiLens {
   constructor(map, canvas, opts = {}) {
@@ -33,9 +50,19 @@ export class AsciiLens {
     this.glyph = opts.glyph ?? 'O';
     this.radius = opts.radius ?? 170;
     this.colors = opts.colors ?? {};
+    // On a light map the roads are darker than the land, so the ramp runs the other way (see PAPER).
+    this.light = false;
 
     this.buf = document.createElement('canvas');
     this.bufCtx = this.buf.getContext('2d', { willReadFrequently: true });
+
+    // The latest copy of the map's frame, one pixel per CSS pixel. 'stale' is
+    // true whenever the map has rendered without us copying it, or the window
+    // changed size, so the copy is no longer the picture on screen.
+    this.snap = document.createElement('canvas');
+    this.snapCtx = this.snap.getContext('2d');
+    this.stale = true;
+    this.waitingSince = 0;
 
     this.x = -1;
     this.y = -1;
@@ -65,6 +92,32 @@ export class AsciiLens {
     const side = (Math.ceil((this.radius * 2) / this.cell) + 2) * this.cell;
     this.buf.width = side;
     this.buf.height = side;
+    this.stale = true;
+  }
+
+  /**
+   * Called from the map's 'render' event, which fires right after the frame is
+   * painted and before the browser composites it: the one moment the map's
+   * canvas can be read without keeping its buffer around.
+   */
+  onRender() {
+    const inUse = this.strength > 0 || performance.now() - this.lastMove < COPY_WINDOW;
+    if (!inUse) {
+      // The map moved on and we did not copy it.
+      this.stale = true;
+      return;
+    }
+    const src = this.map.getCanvas();
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (!src.width || !src.height || !w || !h) return;
+    if (this.snap.width !== w || this.snap.height !== h) {
+      this.snap.width = w;
+      this.snap.height = h;
+    }
+    this.snapCtx.drawImage(src, 0, 0, src.width, src.height, 0, 0, w, h);
+    this.stale = false;
+    this.waitingSince = 0;
   }
 
   move(x, y) {
@@ -109,13 +162,11 @@ export class AsciiLens {
   }
 
   draw() {
-    const src = this.map.getCanvas();
-    if (!src.width || !this.cols || this.strength <= 0) return;
+    if (!this.cols || this.strength <= 0) return;
 
     const ctx = this.ctx;
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
-    ctx.clearRect(0, 0, w, h);
 
     const R = this.radius;
     const cx = this.x;
@@ -128,22 +179,30 @@ export class AsciiLens {
     const r1 = Math.min(this.rows - 1, Math.ceil((cy + R) / this.cell));
     if (c1 < c0 || r1 < r0) return;
 
-    // The WebGL drawing buffer is empty unless a frame was just rendered, even
-    // with preserveDrawingBuffer. Force one so there is something to read.
-    this.map.redraw();
+    // No usable copy of the map: ask for one frame and draw when it arrives.
+    if (this.stale || this.snap.width !== w || this.snap.height !== h) {
+      const now = performance.now();
+      if (!this.waitingSince || now - this.waitingSince > REPAINT_RETRY) {
+        this.waitingSince = now;
+        this.map.triggerRepaint();
+      }
+      return;
+    }
 
-    // Copy just the lens's bounding box out of the map, at one sample per CSS
+    // Copy just the lens's bounding box out of the copy, at one sample per CSS
     // pixel, so a small pitch dot survives into the cell it sits in.
     const cell = this.cell;
-    const scale = src.width / src.clientWidth;
     const bx = c0 * cell;
     const by = r0 * cell;
     const bw = Math.min((c1 - c0 + 1) * cell, w - bx);
     const bh = Math.min((r1 - r0 + 1) * cell, h - by);
     if (bw <= 0 || bh <= 0) return;
     this.bufCtx.clearRect(0, 0, this.buf.width, this.buf.height);
-    this.bufCtx.drawImage(src, bx * scale, by * scale, bw * scale, bh * scale, 0, 0, bw, bh);
+    this.bufCtx.drawImage(this.snap, bx, by, bw, bh, 0, 0, bw, bh);
     const data = this.bufCtx.getImageData(0, 0, bw, bh).data;
+
+    // Cleared only now, so while a frame is awaited the last picture stays.
+    ctx.clearRect(0, 0, w, h);
 
     // A soft veil so the characters read against the map they sit on.
     const veil = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
@@ -190,8 +249,9 @@ export class AsciiLens {
           ch = this.glyph;
           color = accent;
         } else {
-          if (lum < FLOOR) continue;
-          const t = Math.min(1, (lum - FLOOR) / (0.72 - FLOOR));
+          const weight = this.light ? Math.max(0, (PAPER - lum) * PAPER_GAIN) : lum;
+          if (weight < FLOOR) continue;
+          const t = Math.min(1, (weight - FLOOR) / (0.72 - FLOOR));
           ch = RAMP[Math.min(RAMP.length - 1, Math.round(t * (RAMP.length - 1)))];
           color = ink;
         }

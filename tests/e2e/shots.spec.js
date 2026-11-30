@@ -12,21 +12,21 @@ const VIEWS = [
   { name: 'street', hash: '#15.5/34.4339/-118.5218' },
 ];
 
-const DIRECTIONS = ['1', '2', '3'];
+const DIRECTIONS = ['1'];
 
 for (const dir of DIRECTIONS) {
   for (const view of VIEWS) {
-    test(`direction ${dir} — ${view.name}`, async ({ page }) => {
+    test(`map — ${view.name}`, async ({ page }) => {
       await page.setViewportSize({ width: 1200, height: 800 });
-      await page.goto(`/?style=${dir}${view.hash}`);
+      await page.goto(`/${view.hash}`);
       await page.waitForFunction(() => window.__mapIdle === true);
       await page.waitForTimeout(600); // let label collision settle
       await page.screenshot({
-        path: `shots/dir${dir}-${view.name}.png`,
+        path: `shots/map-${view.name}.png`,
         scale: 'css',
       });
       const n = await page.evaluate(
-        () => window.__map.queryRenderedFeatures({ layers: ['pitches'] }).length
+        () => window.__map.queryRenderedFeatures({ layers: ['pitches-dots'] }).length
       );
       expect(n).toBeGreaterThan(0);
     });

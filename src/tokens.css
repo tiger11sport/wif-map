@@ -1,6 +1,6 @@
-/* Design tokens. Every color the map and chrome use is declared here, so a
-   direction is swapped by changing this file and nothing else. Ryan's faces
-   drop into --wif-font-* when they settle. */
+/* Design tokens. Every color the map and chrome use is declared here, so the
+   look is swapped by changing this file and nothing else. The brand's own
+   faces drop into --wif-font-* when they settle. */
 
 :root {
   --wif-font-display: "Tiempos Text", Newsreader, Georgia, serif;
@@ -15,6 +15,10 @@
   --wif-grid: #2a313b;
   --wif-road: #5d6a7c;
   --wif-pitch: #ffb000;
+  /* Pitches mapped with no sport at all: a dim neutral, never amber. */
+  --wif-untagged: #5f6670;
+  /* A message that something needs fixing: soft, not an alarm. */
+  --wif-alert: #f0b4a0;
   /* WIF's own marks — story pins, endorsements, the card's accents. Never
      amber: amber means a pitch, and the lens finds pitches by it. */
   --wif-story: #f4efe3;
@@ -27,6 +31,46 @@
   --wif-ink: #f4f2ee;
   --wif-ink-dim: #9aa2ad;
   --wif-surface: #101317;
+
+  /* What is drawn straight onto the map, with no panel under it: the nav, the
+     readout, the coordinates. It follows the theme, except over imagery. */
+  --wif-chrome-ink: var(--wif-ink);
+  --wif-chrome-dim: var(--wif-ink-dim);
+  --wif-scrim: color-mix(in srgb, var(--wif-water) 82%, transparent);
+  --wif-halo: color-mix(in srgb, var(--wif-water) 92%, transparent);
+  color-scheme: dark;
+}
+
+/* Light mode: paper and ink, the same map drawn the other way round. Amber
+   deepens so a pitch still reads against white, and WIF's own marks go to ink. */
+:root[data-theme='light'] {
+  --wif-water: #dde3e6;
+  --wif-land: #f2efe8;
+  --wif-land-edge: #cbc5b9;
+  --wif-urban: #e9e5dc;
+  --wif-grid: #ddd8cc;
+  --wif-road: #a6adb5;
+  --wif-pitch: #e07b00;
+  --wif-untagged: #a6aab0;
+  --wif-alert: #b34a2a;
+  --wif-story: #17150f;
+  --wif-ascii-ink: #3a3f46;
+  --wif-ascii-accent: #c46500;
+  --wif-ascii-veil: 242 239 232;
+  --wif-label: #5d6068;
+  --wif-label-halo: #f2efe8;
+  --wif-ink: #15140f;
+  --wif-ink-dim: #6a665d;
+  --wif-surface: #faf8f3;
+  color-scheme: light;
+}
+
+/* Over imagery the nav is light on a dark scrim in either theme. */
+body.is-satellite {
+  --wif-chrome-ink: #f4f2ee;
+  --wif-chrome-dim: #d3d6db;
+  --wif-scrim: rgb(0 0 0 / 55%);
+  --wif-halo: rgb(0 0 0 / 75%);
 }
 
 html,
@@ -59,47 +103,4 @@ body {
 /* The lens sits over the map, which stays visible and legible underneath. */
 .is-ascii #ascii {
   display: block;
-}
-
-.wif-credit {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  z-index: 2;
-  font-family: var(--wif-font-display);
-  font-style: italic;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  color: var(--wif-ink);
-  text-shadow: 0 1px 12px rgb(0 0 0 / 70%);
-  pointer-events: none;
-}
-
-.wif-credit b {
-  font-weight: 400;
-  display: block;
-  font-size: 11px;
-  font-style: normal;
-  font-family: var(--wif-font-ui);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--wif-ink-dim);
-}
-
-.maplibregl-ctrl-attrib {
-  font-family: var(--wif-font-ui);
-  font-size: 10px;
-}
-
-/* The OpenStreetMap credit stays visible at all times (ODbL), so it sits above
-   the story card and the lens. */
-.maplibregl-ctrl-bottom-right {
-  z-index: 5;
-}
-
-@media (max-width: 560px) {
-  /* Clear of the full-width credit strip along the bottom. */
-  .wif-credit {
-    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
-  }
 }

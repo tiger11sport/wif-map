@@ -13,7 +13,7 @@ const VIEWS = [
 for (const view of VIEWS) {
   test(`lens — ${view.name}`, async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
-    await page.goto(`/?style=1${view.hash}`);
+    await page.goto(`/${view.hash}`);
     await page.waitForFunction(() => window.__mapIdle === true);
 
     // Clean map first.

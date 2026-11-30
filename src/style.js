@@ -1,39 +1,61 @@
 // The whole map style as one object, driven by tokens. No color literal lives
-// in here: a direction is a token set plus the structural layers it draws.
+// in here.
 //
-// The three directions answer one question — what holds the dots once you zoom
-// past the point where a coastline alone tells you where you are.
-//
-//   constellation  almost nothing. Water and shore only; the void is the
-//                  subject and density reads as light.
-//   atlas          drawn reference: fine ink linework, roads as hairlines,
-//                  a printed survey of the world's football.
-//   pitch          the ground itself. Land is the playing surface, the sea is
-//                  chalk, roads are the line markings.
+// The map is "Constellation": almost nothing is drawn. Water and shore, a
+// hairline of major roads, a few city names. The void is the subject, and the
+// density of pitches reads as light on it.
 //
 // Basemap: OpenFreeMap's OpenMapTiles vector tiles. Keyless, OSM-derived, and
 // we supply every layer ourselves, so the look is entirely ours.
 
 const OMT = 'https://tiles.openfreemap.org/planet';
 
-export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+// Our own glyphs: Newsreader, with Noto Sans behind it (map/tools/build_glyphs.sh).
+// Built as one fontstack, so text-font names it alone.
+export const GLYPHS = `${location.origin}/fonts/{fontstack}/{range}.pbf`;
 
 // OpenFreeMap's TileJSON asks for all three. Kept short enough to sit on one
 // line at phone width.
 export const OSM_ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · © <a href="https://openmaptiles.org">OpenMapTiles</a> · <a href="https://openfreemap.org">OpenFreeMap</a>';
 
-export const DIRECTIONS = { 1: 'constellation', 2: 'atlas', 3: 'pitch' };
-
-
 const ROADS_MAJOR = ['motorway', 'trunk', 'primary'];
 const ROADS_MINOR = ['secondary', 'tertiary', 'minor', 'service'];
+
+// Esri World Imagery: the only high-resolution imagery reachable without a
+// key. It covers the drawn basemap when on, and sits under labels, pitches and
+// WIF's marks, so everything else on the map still reads over it.
+const SATELLITE_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const SATELLITE_ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics';
 
 function sources() {
   return {
     omt: { type: 'vector', url: OMT, attribution: OSM_ATTRIBUTION },
+    satellite: {
+      type: 'raster',
+      tiles: [SATELLITE_TILES],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: SATELLITE_ATTRIBUTION,
+    },
   };
 }
+
+const satellite = (visible) => ({
+  id: 'satellite',
+  type: 'raster',
+  source: 'satellite',
+  layout: { visibility: visible ? 'visible' : 'none' },
+  // Pulled dark and cool so the imagery belongs to the same world as the drawn
+  // map, and amber pitches and bone pins keep their contrast against bright
+  // roofs and sand. Judged by eye against the drawn map.
+  paint: {
+    'raster-brightness-max': 0.62,
+    'raster-saturation': -0.45,
+    'raster-contrast': 0.08,
+    'raster-hue-rotate': 12,
+  },
+});
 
 /** OpenMapTiles ships no land polygon. The background IS the land, and water
  *  paints over it — that is what makes the shore. */
@@ -55,23 +77,6 @@ const shore = (t, width) => ({
   paint: { 'line-color': t.landEdge, 'line-width': width },
 });
 
-const park = (t, opacity) => ({
-  id: 'park',
-  type: 'fill',
-  source: 'omt',
-  'source-layer': 'park',
-  paint: { 'fill-color': t.urban, 'fill-opacity': opacity },
-});
-
-const residential = (t, opacity) => ({
-  id: 'residential',
-  type: 'fill',
-  source: 'omt',
-  'source-layer': 'landuse',
-  filter: ['in', ['get', 'class'], ['literal', ['residential', 'suburb', 'neighbourhood']]],
-  paint: { 'fill-color': t.urban, 'fill-opacity': opacity },
-});
-
 const roads = (t, { id, classes, color, width, opacity = 1, minzoom = 6 }) => ({
   id,
   type: 'line',
@@ -83,18 +88,17 @@ const roads = (t, { id, classes, color, width, opacity = 1, minzoom = 6 }) => ({
   paint: { 'line-color': color, 'line-width': width, 'line-opacity': opacity },
 });
 
-const places = (t, opts = {}) => ({
+const places = (t) => ({
   id: 'places',
   type: 'symbol',
   source: 'omt',
   'source-layer': 'place',
-  filter: ['in', ['get', 'class'], ['literal', opts.classes ?? ['city', 'town']]],
+  filter: ['==', ['get', 'class'], 'city'],
   layout: {
     'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-    'text-font': [opts.font ?? 'Noto Sans Regular'],
-    'text-size': ['interpolate', ['linear'], ['zoom'], 4, opts.size ?? 10, 12, (opts.size ?? 10) + 3],
-    'text-letter-spacing': opts.tracking ?? 0.16,
-    'text-transform': opts.transform ?? 'uppercase',
+    'text-font': ['wif-serif'],
+    'text-size': ['interpolate', ['linear'], ['zoom'], 4, 12, 12, 15],
+    'text-letter-spacing': 0.02,
     'text-max-width': 8,
     'text-padding': 10,
   },
@@ -105,162 +109,45 @@ const places = (t, opts = {}) => ({
   },
 });
 
-/** The volume layer. `scale` lets a direction make its dot read correctly
- *  against its own ground without redefining the zoom ramp. */
-const pitchDots = (t, { scale = 1, blur = 0, minOpacity = 0.6, stroke = null } = {}) => ({
-  id: 'pitches',
-  type: 'circle',
-  source: 'pitches',
-  paint: {
-    'circle-radius': [
-      'interpolate', ['linear'], ['zoom'],
-      3, 0.7 * scale,
-      8, 2.0 * scale,
-      12, 4.4 * scale,
-      16, 10 * scale,
-    ],
-    'circle-color': t.pitch,
-    'circle-opacity': [
-      'interpolate', ['linear'], ['zoom'],
-      3, minOpacity,
-      10, Math.min(minOpacity + 0.3, 1),
-      14, 1,
-    ],
-    'circle-blur': ['interpolate', ['linear'], ['zoom'], 3, blur, 11, 0],
-    ...(stroke
-      ? {
-          'circle-stroke-color': stroke,
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 0, 13, 1.2],
-        }
-      : {}),
-  },
-});
-
-// 1 — Constellation. Draw as little of the world as still orients you.
-function constellationLayers(t) {
-  return [
-    bg(t),
-    water(t),
-    shore(t, ['interpolate', ['linear'], ['zoom'], 3, 0.4, 10, 1.1]),
-    roads(t, {
-      id: 'roads-minor',
-      classes: ROADS_MINOR,
-      color: t.road,
-      width: ['interpolate', ['linear'], ['zoom'], 11, 0.3, 17, 1.5],
-      opacity: 0.55,
-      minzoom: 11,
-    }),
-    roads(t, {
-      id: 'roads-major',
-      classes: ROADS_MAJOR,
-      color: t.road,
-      width: ['interpolate', ['linear'], ['zoom'], 7, 0.5, 14, 2.4],
-      opacity: 1,
-      minzoom: 6,
-    }),
-    places(t, { classes: ['city'], size: 10, tracking: 0.26 }),
-    pitchDots(t, { blur: 0.7, minOpacity: 0.65 }),
-  ];
-}
-
-// 2 — Paper Atlas. Everything is drawn, nothing is filled loudly.
-function atlasLayers(t) {
-  return [
-    bg(t),
-    residential(t, 0.55),
-    park(t, 0.5),
-    water(t),
-    shore(t, ['interpolate', ['linear'], ['zoom'], 3, 0.5, 10, 1.3]),
-    roads(t, {
-      id: 'roads-minor',
-      classes: ROADS_MINOR,
-      color: t.grid,
-      width: ['interpolate', ['linear'], ['zoom'], 10, 0.25, 16, 1.1],
-      opacity: 0.8,
-      minzoom: 10,
-    }),
-    roads(t, {
-      id: 'roads-major',
-      classes: ROADS_MAJOR,
-      color: t.landEdge,
-      width: ['interpolate', ['linear'], ['zoom'], 6, 0.3, 14, 1.4],
-      opacity: 0.55,
-      minzoom: 6,
-    }),
-    places(t, { classes: ['city', 'town'], size: 11, tracking: 0.06, transform: 'none' }),
-    pitchDots(t, { scale: 0.9, minOpacity: 0.95 }),
-  ];
-}
-
-// 3 — Pitch. The land is the playing surface and the roads are its markings.
-function pitchLayers(t) {
-  return [
-    bg(t),
-    park(t, 0.85),
-    residential(t, 0.45),
-    water(t),
-    shore(t, ['interpolate', ['linear'], ['zoom'], 3, 1.2, 10, 2.4]),
-    roads(t, {
-      id: 'roads-minor',
-      classes: ROADS_MINOR,
-      color: t.grid,
-      width: ['interpolate', ['linear'], ['zoom'], 10, 0.4, 16, 1.4],
-      opacity: 0.5,
-      minzoom: 10,
-    }),
-    roads(t, {
-      id: 'roads-major',
-      classes: ROADS_MAJOR,
-      color: t.grid,
-      width: ['interpolate', ['linear'], ['zoom'], 6, 0.6, 14, 2.6],
-      opacity: 0.9,
-      minzoom: 5,
-    }),
-    places(t, { classes: ['city', 'town'], size: 10, tracking: 0.2 }),
-    pitchDots(t, { scale: 1, minOpacity: 0.9, stroke: t.grid }),
-  ];
-}
-
-const LAYERS = {
-  constellation: constellationLayers,
-  atlas: atlasLayers,
-  pitch: pitchLayers,
-};
-
 /**
- * The basemap only. The pitch layer is added once the map has loaded (see
- * buildPitches): a vector source whose file is missing would otherwise stop
- * the style from ever finishing, and take the whole map down with it.
+ * The basemap only. The pitch layers are added once the map has loaded (see
+ * layers/pitches.js): a vector source whose file is missing would otherwise
+ * stop the style from ever finishing, and take the whole map down with it.
  *
- * @param {object} tokens     resolved color values, see readTokens()
- * @param {string} direction  one of DIRECTIONS' values
+ * @param {object} tokens  resolved color values, see readTokens()
  */
-export function buildStyle(tokens, direction = 'constellation') {
-  const make = LAYERS[direction] || LAYERS.constellation;
+export function buildStyle(t, { satelliteOn = false } = {}) {
   return {
     version: 8,
+    // A globe at world zoom, which flattens into the usual map as you come in.
+    projection: { type: 'globe' },
     glyphs: GLYPHS,
     sources: sources(),
-    layers: make(tokens).filter((l) => l.id !== 'pitches'),
+    layers: [
+      bg(t),
+      water(t),
+      shore(t, ['interpolate', ['linear'], ['zoom'], 3, 0.4, 10, 1.1]),
+      roads(t, {
+        id: 'roads-minor',
+        classes: ROADS_MINOR,
+        color: t.road,
+        width: ['interpolate', ['linear'], ['zoom'], 11, 0.3, 17, 1.5],
+        opacity: 0.55,
+        minzoom: 11,
+      }),
+      roads(t, {
+        id: 'roads-major',
+        classes: ROADS_MAJOR,
+        color: t.road,
+        width: ['interpolate', ['linear'], ['zoom'], 7, 0.5, 14, 2.4],
+        opacity: 1,
+        minzoom: 6,
+      }),
+      // Imagery covers the drawn basemap, and sits under the names.
+      satellite(satelliteOn),
+      places(t),
+    ],
   };
-}
-
-/**
- * The pitch source and layer, for adding after load. Pitches come either as
- * vector tiles or as one compact coordinates file; see map/tools/build_tiles.sh
- * and build_coords.py.
- *
- * @param {object} data  { kind: 'tiles', url } or { kind: 'coords', pitches }
- */
-export function buildPitches(tokens, data, direction = 'constellation') {
-  const make = LAYERS[direction] || LAYERS.constellation;
-  const layer = make(tokens).find((l) => l.id === 'pitches');
-  if (data.kind === 'tiles') layer['source-layer'] = 'pitches';
-  const source =
-    data.kind === 'tiles'
-      ? { type: 'vector', url: `pmtiles://${data.url}` }
-      : { type: 'geojson', data: data.pitches };
-  return { source, layer };
 }
 
 /** Read token values off :root so CSS stays the single source of truth. */
@@ -276,7 +163,21 @@ export function readTokens(el = document.documentElement) {
     road: v('--wif-road'),
     story: v('--wif-story'),
     pitch: v('--wif-pitch'),
+    untagged: v('--wif-untagged'),
     label: v('--wif-label'),
     labelHalo: v('--wif-label-halo'),
   };
+}
+
+/**
+ * Paint the drawn basemap in a new set of tokens, in place. The style is built
+ * from tokens alone, so building it again and copying each layer's paint over
+ * recolors the map without a setStyle, which would drop every layer the page
+ * added after load (the pitches, the stories).
+ */
+export function restyleBase(map, t) {
+  for (const layer of buildStyle(t).layers) {
+    if (layer.type === 'raster' || !map.getLayer(layer.id)) continue;
+    for (const [prop, value] of Object.entries(layer.paint || {})) map.setPaintProperty(layer.id, prop, value);
+  }
 }

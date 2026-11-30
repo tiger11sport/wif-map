@@ -2,13 +2,23 @@ import { test, expect } from './fixtures.js';
 
 // One failed file should cost only what it carries.
 
+test('a missing manifest leaves the map and the stories up', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/#11.5/34.05/-118.26');
+  await page.waitForFunction(() => window.__mapIdle === true && window.__storiesReady === true, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__map.getLayer('pitches-dots') === undefined)).toBe(true);
+  expect(await page.evaluate(() => window.__map.queryRenderedFeatures({ layers: ['stories-photo'] }).length)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 test('if the pitch tiles fail, the basemap and the stories still load', async ({ page }) => {
-  await page.unroute('**/data/pitches.pmtiles');
-  await page.route('**/data/pitches.pmtiles', (route) => route.fulfill({ status: 404 }));
+  await page.route('**/data/fixture/pitches.pmtiles', (route) => route.fulfill({ status: 404 }));
   await page.goto('/#11.5/34.05/-118.26');
   await page.waitForFunction(() => window.__mapIdle === true && window.__storiesReady === true, null, { timeout: 30_000 });
   const stories = await page.evaluate(
-    () => window.__map.queryRenderedFeatures({ layers: ['stories'] }).length
+    () => window.__map.queryRenderedFeatures({ layers: ['stories-photo'] }).length
   );
   expect(stories).toBeGreaterThan(0);
 });

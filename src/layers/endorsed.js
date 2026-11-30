@@ -51,3 +51,10 @@ export function endorsementCard(r) {
     image: r.photo || null,
   };
 }
+
+/** Recolor the endorsement dots in place when the theme changes. */
+export function restyleEndorsed(map, t) {
+  if (!map.getLayer('endorsed')) return;
+  map.setPaintProperty('endorsed', 'circle-color', t.story);
+  map.setPaintProperty('endorsed', 'circle-stroke-color', t.water);
+}

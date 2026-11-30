@@ -1,0 +1,16 @@
+{
+ "version": "fixture",
+ "built": "2026-11-28T19:04:53Z",
+ "osm": null,
+ "count": 834,
+ "untagged": 512,
+ "previous": null,
+ "files": {
+  "pitches": "/data/fixture/pitches.pmtiles",
+  "untagged": "/data/fixture/untagged.pmtiles",
+  "regions": "/data/fixture/regions.pmtiles",
+  "names": "/data/fixture/regions.json",
+  "details": "/data/fixture/details/"
+ },
+ "shards": 64
+}

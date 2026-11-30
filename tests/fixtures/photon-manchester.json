@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-2.2451148, 53.4794892] },
+      "properties": {
+        "osm_type": "R", "osm_id": 146656, "osm_key": "place", "osm_value": "city", "type": "city",
+        "name": "Manchester", "state": "England", "country": "United Kingdom", "countrycode": "GB",
+        "extent": [-2.3199, 53.5439, -2.147, 53.3999]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-71.4548, 42.9956] },
+      "properties": {
+        "osm_type": "R", "osm_id": 2640379, "osm_key": "place", "osm_value": "city", "type": "city",
+        "name": "Manchester", "state": "New Hampshire", "country": "United States", "countrycode": "US",
+        "extent": [-71.5336, 43.0663, -71.3846, 42.9164]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-2.2004, 53.4831] },
+      "properties": {
+        "osm_type": "W", "osm_id": 36004405, "osm_key": "leisure", "osm_value": "stadium", "type": "house",
+        "name": "Etihad Stadium", "city": "Manchester", "state": "England", "country": "United Kingdom", "countrycode": "GB"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-2.24, 53.48] },
+      "properties": {
+        "osm_type": "N", "osm_id": 1, "osm_key": "highway", "osm_value": "residential", "type": "street",
+        "street": "Manchester Road", "city": "Bury", "country": "United Kingdom", "countrycode": "GB"
+      }
+    }
+  ]
+}
